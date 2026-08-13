@@ -1,358 +1,84 @@
 (function () {
     'use strict';
 
-    var PLUGIN_NAME = 'lampa_pc_ui';
-    var STYLE_ID = 'lampa-pc-ui-style';
+    function nukeLampaEngine() {
+        if (window.pcNukeLoaded) return;
+        window.pcNukeLoaded = true;
 
-    var CSS = `
-/* =========================================================
-   LAMPA PC UI
-   Desktop interface
-   ========================================================= */
+        console.log('>>> Lampa PC: Ядерный режим скролла активирован <<<');
 
-html.pc-ui-enabled {
-    --pc-sidebar-width: 220px;
-    --pc-content-max: 1800px;
-    --pc-gap: 16px;
-}
+        // 1. Блокируем реакцию движка на колесико мыши
+        window.addEventListener('wheel', function(e) {
+            e.stopPropagation();
+        }, { capture: true });
 
-html.pc-ui-enabled body {
-    overflow-x: hidden;
-}
+        // 2. ВЗАИМОДЕЙСТВИЕ С МЫШЬЮ
+        $('body').on('mouseenter', '.focusable, .card, .button, .selector, .menu__item', function() {
+            $('.focus').removeClass('focus');
+            $(this).addClass('focus');
+        });
 
-/* ---------------------------------------------------------
-   Основной контент
-   --------------------------------------------------------- */
+        // 3. ТОТАЛЬНАЯ ПЕРЕПИСЬ CSS АРХИТЕКТУРЫ
+        var css = `
+            /* Снимаем жесткие замки по высоте со всей цепочки блоков Lampa */
+            html, body, #app, .wrap, .wrap__content, .activitys, .activity, .activity__body, .scroll:not(.scroll--horizontal) {
+                height: auto !important;
+                max-height: none !important;
+                overflow: visible !important;
+            }
 
-html.pc-ui-enabled .body {
-    padding-left: var(--pc-sidebar-width);
-}
+            /* Включаем системный скролл на уровне всего браузера */
+            body {
+                overflow-y: auto !important;
+                overflow-x: hidden !important;
+            }
 
-html.pc-ui-enabled .main {
-    max-width: var(--pc-content-max);
-    margin: 0 auto;
-}
+            /* Убиваем искусственный сдвиг координат */
+            .scroll__body {
+                transform: none !important;
+                transition: none !important;
+                position: static !important;
+            }
 
-/* ---------------------------------------------------------
-   Карточки
-   --------------------------------------------------------- */
+            /* Чиним горизонтальные строки фильмов (возвращаем их в ряд) */
+            .scroll--horizontal {
+                overflow-x: auto !important;
+                overflow-y: hidden !important;
+                width: 100% !important;
+                display: block !important;
+                white-space: nowrap !important;
+                padding-bottom: 10px !important;
+            }
+            .scroll--horizontal .scroll__content, 
+            .scroll--horizontal .scroll__body {
+                display: inline-flex !important;
+                width: auto !important;
+            }
 
-html.pc-ui-enabled .card {
-    width: auto !important;
-}
+            /* Прячем мусор от старого движка */
+            .scroll__track { display: none !important; }
+            
+            /* Делаем классический ПК-ползунок */
+            ::-webkit-scrollbar { width: 12px; height: 12px; background: transparent; }
+            ::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, 0.3); border-radius: 6px; border: 2px solid #1d1f20; }
+            ::-webkit-scrollbar-thumb:hover { background: rgba(255, 255, 255, 0.5); }
 
-html.pc-ui-enabled .cards {
-    display: grid !important;
-    grid-template-columns: repeat(
-        auto-fill,
-        minmax(170px, 1fr)
-    ) !important;
-
-    gap: var(--pc-gap) !important;
-    padding: 20px !important;
-}
-
-html.pc-ui-enabled .card--collection {
-    width: auto !important;
-}
-
-/* Постеры */
-
-html.pc-ui-enabled .card__view {
-    border-radius: 8px;
-    overflow: hidden;
-}
-
-html.pc-ui-enabled .card__img {
-    transition:
-        transform .18s ease,
-        filter .18s ease;
-}
-
-/* Hover */
-
-html.pc-ui-enabled .card:hover .card__img {
-    transform: scale(1.035);
-    filter: brightness(1.08);
-}
-
-html.pc-ui-enabled .card:hover {
-    z-index: 5;
-}
-
-/* ---------------------------------------------------------
-   Верхняя панель
-   --------------------------------------------------------- */
-
-html.pc-ui-enabled .head {
-    padding-left: var(--pc-sidebar-width);
-}
-
-html.pc-ui-enabled .head__title {
-    font-size: 22px;
-}
-
-/* ---------------------------------------------------------
-   Меню
-   --------------------------------------------------------- */
-
-html.pc-ui-enabled .menu {
-    width: var(--pc-sidebar-width) !important;
-}
-
-html.pc-ui-enabled .menu__list {
-    padding-top: 20px;
-}
-
-html.pc-ui-enabled .menu__item {
-    border-radius: 8px;
-    margin: 3px 10px;
-    transition:
-        background .15s ease,
-        transform .15s ease;
-}
-
-html.pc-ui-enabled .menu__item:hover {
-    transform: translateX(3px);
-}
-
-/* ---------------------------------------------------------
-   Фильтры
-   --------------------------------------------------------- */
-
-html.pc-ui-enabled .filter {
-    max-width: var(--pc-content-max);
-    margin: 0 auto;
-}
-
-/* ---------------------------------------------------------
-   Страница фильма
-   --------------------------------------------------------- */
-
-html.pc-ui-enabled .full {
-    max-width: 1500px;
-    margin: 0 auto;
-}
-
-html.pc-ui-enabled .full-start {
-    border-radius: 10px;
-}
-
-html.pc-ui-enabled .full-start__poster {
-    border-radius: 10px;
-    overflow: hidden;
-}
-
-/* ---------------------------------------------------------
-   Кнопки
-   --------------------------------------------------------- */
-
-html.pc-ui-enabled .button {
-    border-radius: 7px;
-}
-
-/* ---------------------------------------------------------
-   Скроллбар
-   --------------------------------------------------------- */
-
-html.pc-ui-enabled ::-webkit-scrollbar {
-    width: 8px;
-    height: 8px;
-}
-
-html.pc-ui-enabled ::-webkit-scrollbar-thumb {
-    border-radius: 10px;
-    background: rgba(255,255,255,.22);
-}
-
-html.pc-ui-enabled ::-webkit-scrollbar-track {
-    background: transparent;
-}
-
-/* ---------------------------------------------------------
-   Разные разрешения
-   --------------------------------------------------------- */
-
-@media (min-width: 1800px) {
-
-    html.pc-ui-enabled .cards {
-        grid-template-columns:
-            repeat(auto-fill, minmax(185px, 1fr)) !important;
-    }
-}
-
-@media (min-width: 2400px) {
-
-    html.pc-ui-enabled .cards {
-        grid-template-columns:
-            repeat(auto-fill, minmax(200px, 1fr)) !important;
-    }
-}
-
-/* ---------------------------------------------------------
-   Ноутбуки
-   --------------------------------------------------------- */
-
-@media (max-width: 1100px) {
-
-    html.pc-ui-enabled {
-        --pc-sidebar-width: 190px;
-    }
-
-    html.pc-ui-enabled .cards {
-        grid-template-columns:
-            repeat(auto-fill, minmax(150px, 1fr)) !important;
-    }
-}
-
-/* ---------------------------------------------------------
-   Маленькие окна / планшеты
-   --------------------------------------------------------- */
-
-@media (max-width: 750px) {
-
-    html.pc-ui-enabled .body {
-        padding-left: 0;
-    }
-
-    html.pc-ui-enabled .head {
-        padding-left: 0;
-    }
-
-    html.pc-ui-enabled .menu {
-        width: 100% !important;
-    }
-
-    html.pc-ui-enabled .cards {
-        grid-template-columns:
-            repeat(auto-fill, minmax(130px, 1fr)) !important;
-
-        padding: 10px !important;
-        gap: 10px !important;
-    }
-}
-`;
-
-    function addStyle() {
-        if (document.getElementById(STYLE_ID)) {
-            return;
-        }
+            body, html { cursor: default !important; }
+            .focusable, .card, .button, .menu__item, .selector { cursor: pointer !important; }
+        `;
 
         var style = document.createElement('style');
-
-        style.id = STYLE_ID;
-        style.textContent = CSS;
-
+        style.type = 'text/css';
+        style.innerHTML = css;
         document.head.appendChild(style);
     }
 
-    function enable() {
-        addStyle();
-
-        document.documentElement.classList.add(
-            'pc-ui-enabled'
-        );
-
-        try {
-            Lampa.Storage.set(
-                PLUGIN_NAME + '_enabled',
-                true
-            );
-        } catch (e) {}
-    }
-
-    function disable() {
-        document.documentElement.classList.remove(
-            'pc-ui-enabled'
-        );
-
-        var style = document.getElementById(STYLE_ID);
-
-        if (style) {
-            style.remove();
-        }
-
-        try {
-            Lampa.Storage.set(
-                PLUGIN_NAME + '_enabled',
-                false
-            );
-        } catch (e) {}
-    }
-
-    function startPlugin() {
-
-        addStyle();
-
-        var enabled = true;
-
-        try {
-            var saved = Lampa.Storage.get(
-                PLUGIN_NAME + '_enabled',
-                true
-            );
-
-            enabled = saved !== false;
-        } catch (e) {}
-
-        if (enabled) {
-            enable();
-        }
-
-        /*
-         * Следим за динамической перерисовкой Lampa.
-         * Сам класс висит на html, поэтому обычная
-         * перерисовка страниц его не снимает.
-         */
-
-        Lampa.Listener.follow(
-            'app',
-            function (event) {
-
-                if (event.type === 'ready') {
-                    if (enabled) {
-                        enable();
-                    }
-                }
-            }
-        );
-
-        /*
-         * Добавляем информацию о плагине
-         */
-
-        Lampa.Manifest.plugins = Lampa.Manifest.plugins || {};
-
-        Lampa.Manifest.plugins[PLUGIN_NAME] = {
-            type: 'interface',
-            version: '1.0.0',
-            name: 'Lampa PC UI',
-            description: 'Desktop interface for Lampa',
-            component: 'pc_ui'
-        };
-
-        window.LampaPCUI = {
-            enable: enable,
-            disable: disable,
-            version: '1.0.0'
-        };
-
-        console.log(
-            '[Lampa PC UI] enabled'
-        );
-    }
-
     if (window.appready) {
-        startPlugin();
+        nukeLampaEngine();
     } else {
-        Lampa.Listener.follow(
-            'app',
-            function (event) {
-                if (event.type === 'ready') {
-                    startPlugin();
-                }
-            }
-        );
+        Lampa.Listener.follow('app', function (e) {
+            if (e.type === 'ready') nukeLampaEngine();
+        });
     }
 
 })();
