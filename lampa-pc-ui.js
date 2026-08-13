@@ -1,460 +1,357 @@
 (function () {
     'use strict';
 
-    var PLUGIN_NAME = 'lampa_pc_ui';
-    var STYLE_ID = 'lampa-pc-ui-style';
-    var STARTED_FLAG = 'lampa_pc_ui_started';
+    var pc_ui_ready = false;
+    var style_id = 'lampa-pc-ui-style';
+    var badge_id = 'lampa-pc-ui-badge';
 
-    var CSS = `
-/* =========================================================
-   LAMPA PC UI
-   ========================================================= */
+    var css = `
+        /* ================================
+           LAMPA PC UI
+           ================================ */
 
-html.pc-ui-enabled {
-    --pc-sidebar-width: 220px;
-    --pc-content-max: 1800px;
-    --pc-gap: 16px;
-}
+        :root {
+            --pc-sidebar: 220px;
+            --pc-gap: 14px;
+            --pc-card-width: 170px;
+        }
 
-html.pc-ui-enabled body {
-    overflow-x: hidden;
-}
+        /* Весь интерфейс */
+        html.pc-ui {
+            --menu-width: var(--pc-sidebar);
+        }
 
-/* =========================================================
-   CONTENT
-   ========================================================= */
+        html.pc-ui body {
+            overflow-x: hidden !important;
+        }
 
-html.pc-ui-enabled .body {
-    padding-left: var(--pc-sidebar-width);
-}
+        /* ================================
+           MENU
+           ================================ */
 
-html.pc-ui-enabled .main {
-    max-width: var(--pc-content-max);
-    margin-left: auto;
-    margin-right: auto;
-}
+        html.pc-ui .menu {
+            width: var(--pc-sidebar) !important;
+            max-width: var(--pc-sidebar) !important;
+        }
 
-/* =========================================================
-   CARDS
-   ========================================================= */
+        html.pc-ui .menu .menu__item {
+            margin-left: 8px !important;
+            margin-right: 8px !important;
+            border-radius: 8px !important;
+        }
 
-html.pc-ui-enabled .cards {
-    display: grid !important;
+        html.pc-ui .menu .menu__item:hover {
+            transform: translateX(3px);
+        }
 
-    grid-template-columns:
-        repeat(auto-fill, minmax(170px, 1fr)) !important;
+        /* ================================
+           HEADER
+           ================================ */
 
-    gap: var(--pc-gap) !important;
+        html.pc-ui .head {
+            padding-left: var(--pc-sidebar) !important;
+        }
 
-    padding: 20px !important;
-}
+        /* ================================
+           CARDS
+           ================================ */
 
-html.pc-ui-enabled .card {
-    width: auto !important;
-    min-width: 0 !important;
-}
+        html.pc-ui .card {
+            width: var(--pc-card-width) !important;
+            min-width: var(--pc-card-width) !important;
+            max-width: var(--pc-card-width) !important;
+        }
 
-html.pc-ui-enabled .card--collection {
-    width: auto !important;
-}
+        html.pc-ui .card__view {
+            border-radius: 8px !important;
+            overflow: hidden !important;
+        }
 
-/* Poster */
+        html.pc-ui .card__img {
+            transition:
+                transform .18s ease,
+                filter .18s ease !important;
+        }
 
-html.pc-ui-enabled .card__view {
-    border-radius: 8px;
-    overflow: hidden;
-}
+        html.pc-ui .card:hover .card__img {
+            transform: scale(1.04);
+            filter: brightness(1.08);
+        }
 
-html.pc-ui-enabled .card__img {
-    transition:
-        transform .18s ease,
-        filter .18s ease;
-}
+        /* ================================
+           CARD CONTAINERS
+           ================================ */
 
-/* Mouse hover */
+        html.pc-ui .items-line {
+            margin-bottom: 22px !important;
+        }
 
-html.pc-ui-enabled .card:hover {
-    z-index: 10;
-}
+        html.pc-ui .items-line__body {
+            gap: var(--pc-gap) !important;
+        }
 
-html.pc-ui-enabled .card:hover .card__img {
-    transform: scale(1.035);
-    filter: brightness(1.08);
-}
+        html.pc-ui .items-line__body .card {
+            margin-right: 0 !important;
+        }
 
-/* =========================================================
-   HEADER
-   ========================================================= */
+        /* ================================
+           FULL PAGE
+           ================================ */
 
-html.pc-ui-enabled .head {
-    padding-left: var(--pc-sidebar-width);
-}
+        html.pc-ui .full {
+            max-width: 1600px !important;
+            margin-left: auto !important;
+            margin-right: auto !important;
+        }
 
-html.pc-ui-enabled .head__title {
-    font-size: 22px;
-}
+        html.pc-ui .full-start {
+            border-radius: 10px !important;
+        }
 
-/* =========================================================
-   MENU
-   ========================================================= */
+        html.pc-ui .full-start__poster {
+            border-radius: 10px !important;
+            overflow: hidden !important;
+        }
 
-html.pc-ui-enabled .menu {
-    width: var(--pc-sidebar-width) !important;
-}
+        /* ================================
+           BUTTONS
+           ================================ */
 
-html.pc-ui-enabled .menu__list {
-    padding-top: 20px;
-}
+        html.pc-ui .button {
+            border-radius: 7px !important;
+        }
 
-html.pc-ui-enabled .menu__item {
-    border-radius: 8px;
-    margin: 3px 10px;
+        /* ================================
+           SCROLLBAR
+           ================================ */
 
-    transition:
-        background .15s ease,
-        transform .15s ease;
-}
+        html.pc-ui ::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
 
-html.pc-ui-enabled .menu__item:hover {
-    transform: translateX(3px);
-}
+        html.pc-ui ::-webkit-scrollbar-thumb {
+            background: rgba(255,255,255,.25);
+            border-radius: 10px;
+        }
 
-/* =========================================================
-   FILTER
-   ========================================================= */
+        html.pc-ui ::-webkit-scrollbar-track {
+            background: transparent;
+        }
 
-html.pc-ui-enabled .filter {
-    max-width: var(--pc-content-max);
-    margin-left: auto;
-    margin-right: auto;
-}
+        /* ================================
+           1920+
+           ================================ */
 
-/* =========================================================
-   MOVIE PAGE
-   ========================================================= */
+        @media (min-width: 1700px) {
 
-html.pc-ui-enabled .full {
-    max-width: 1500px;
-    margin-left: auto;
-    margin-right: auto;
-}
+            html.pc-ui {
+                --pc-card-width: 180px;
+                --pc-gap: 16px;
+            }
+        }
 
-html.pc-ui-enabled .full-start {
-    border-radius: 10px;
-}
+        /* ================================
+           2560+
+           ================================ */
 
-html.pc-ui-enabled .full-start__poster {
-    border-radius: 10px;
-    overflow: hidden;
-}
+        @media (min-width: 2300px) {
 
-/* =========================================================
-   BUTTONS
-   ========================================================= */
+            html.pc-ui {
+                --pc-card-width: 190px;
+                --pc-sidebar: 240px;
+            }
+        }
 
-html.pc-ui-enabled .button {
-    border-radius: 7px;
-}
+        /* ================================
+           LAPTOP
+           ================================ */
 
-/* =========================================================
-   SCROLLBAR
-   ========================================================= */
+        @media (max-width: 1200px) {
 
-html.pc-ui-enabled ::-webkit-scrollbar {
-    width: 8px;
-    height: 8px;
-}
+            html.pc-ui {
+                --pc-card-width: 150px;
+                --pc-sidebar: 200px;
+            }
+        }
 
-html.pc-ui-enabled ::-webkit-scrollbar-thumb {
-    border-radius: 10px;
-    background: rgba(255,255,255,.22);
-}
+        /* ================================
+           SMALL WINDOW
+           ================================ */
 
-html.pc-ui-enabled ::-webkit-scrollbar-track {
-    background: transparent;
-}
+        @media (max-width: 800px) {
 
-/* =========================================================
-   LARGE SCREENS
-   ========================================================= */
+            html.pc-ui {
+                --pc-card-width: 130px;
+                --pc-sidebar: 180px;
+            }
+        }
+    `;
 
-@media (min-width: 1800px) {
-
-    html.pc-ui-enabled .cards {
-        grid-template-columns:
-            repeat(auto-fill, minmax(185px, 1fr)) !important;
-    }
-}
-
-@media (min-width: 2400px) {
-
-    html.pc-ui-enabled .cards {
-        grid-template-columns:
-            repeat(auto-fill, minmax(200px, 1fr)) !important;
-    }
-}
-
-/* =========================================================
-   LAPTOP
-   ========================================================= */
-
-@media (max-width: 1100px) {
-
-    html.pc-ui-enabled {
-        --pc-sidebar-width: 190px;
-    }
-
-    html.pc-ui-enabled .cards {
-        grid-template-columns:
-            repeat(auto-fill, minmax(150px, 1fr)) !important;
-    }
-}
-
-/* =========================================================
-   SMALL WINDOW
-   ========================================================= */
-
-@media (max-width: 750px) {
-
-    html.pc-ui-enabled .body {
-        padding-left: 0;
-    }
-
-    html.pc-ui-enabled .head {
-        padding-left: 0;
-    }
-
-    html.pc-ui-enabled .menu {
-        width: 100% !important;
-    }
-
-    html.pc-ui-enabled .cards {
-        grid-template-columns:
-            repeat(auto-fill, minmax(130px, 1fr)) !important;
-
-        padding: 10px !important;
-        gap: 10px !important;
-    }
-}
-`;
 
     function addStyle() {
-        if (document.getElementById(STYLE_ID)) {
+
+        if (document.getElementById(style_id)) {
             return;
         }
 
         var style = document.createElement('style');
 
-        style.id = STYLE_ID;
-        style.type = 'text/css';
-        style.textContent = CSS;
+        style.id = style_id;
+        style.textContent = css;
 
         document.head.appendChild(style);
     }
+
+
+    function addBadge() {
+
+        if (document.getElementById(badge_id)) {
+            return;
+        }
+
+        var badge = document.createElement('div');
+
+        badge.id = badge_id;
+
+        badge.textContent = 'LAMPA PC UI: ON';
+
+        badge.style.position = 'fixed';
+        badge.style.right = '15px';
+        badge.style.bottom = '15px';
+        badge.style.zIndex = '999999';
+        badge.style.padding = '8px 12px';
+        badge.style.borderRadius = '8px';
+        badge.style.background = '#1b1b1b';
+        badge.style.color = '#8cff7a';
+        badge.style.fontSize = '12px';
+        badge.style.fontFamily = 'Arial, sans-serif';
+        badge.style.pointerEvents = 'none';
+        badge.style.boxShadow = '0 3px 15px rgba(0,0,0,.35)';
+
+        document.body.appendChild(badge);
+    }
+
 
     function enable() {
 
         addStyle();
 
-        document.documentElement.classList.add(
-            'pc-ui-enabled'
-        );
+        document.documentElement.classList.add('pc-ui');
 
-        try {
-            if (
-                Lampa.Storage &&
-                Lampa.Storage.set
-            ) {
-                Lampa.Storage.set(
-                    PLUGIN_NAME + '_enabled',
-                    true
-                );
-            }
-        } catch (e) {
-            console.warn(
-                '[Lampa PC UI] Storage error',
-                e
-            );
-        }
+        addBadge();
 
-        console.log(
-            '[Lampa PC UI] enabled'
-        );
+        console.log('[Lampa PC UI] ENABLED');
     }
 
-    function disable() {
-
-        document.documentElement.classList.remove(
-            'pc-ui-enabled'
-        );
-
-        var style =
-            document.getElementById(STYLE_ID);
-
-        if (style) {
-            style.remove();
-        }
-
-        try {
-            if (
-                Lampa.Storage &&
-                Lampa.Storage.set
-            ) {
-                Lampa.Storage.set(
-                    PLUGIN_NAME + '_enabled',
-                    false
-                );
-            }
-        } catch (e) {}
-    }
-
-    function registerManifest() {
-
-        var manifest = {
-            type: 'interface',
-            version: '1.0.1',
-            name: 'Lampa PC UI',
-            description: 'Desktop interface for Lampa',
-            component: PLUGIN_NAME
-        };
-
-        try {
-
-            if (!Lampa.Manifest) {
-                Lampa.Manifest = {};
-            }
-
-            /*
-             * Новая Lampa:
-             * Manifest.plugins — массив
-             */
-
-            if (
-                Lampa.Manifest.plugins &&
-                Array.isArray(Lampa.Manifest.plugins)
-            ) {
-
-                var exists =
-                    Lampa.Manifest.plugins.some(
-                        function (plugin) {
-                            return plugin &&
-                                plugin.component ===
-                                PLUGIN_NAME;
-                        }
-                    );
-
-                if (!exists) {
-                    Lampa.Manifest.plugins.push(
-                        manifest
-                    );
-                }
-
-                return;
-            }
-
-            /*
-             * Старые версии:
-             * Manifest.plugins — объект
-             */
-
-            if (
-                Lampa.Manifest.plugins &&
-                typeof Lampa.Manifest.plugins ===
-                    'object'
-            ) {
-
-                Lampa.Manifest.plugins[
-                    PLUGIN_NAME
-                ] = manifest;
-
-                return;
-            }
-
-            /*
-             * Если plugins отсутствует.
-             */
-
-            Lampa.Manifest.plugins = manifest;
-
-        } catch (e) {
-
-            console.warn(
-                '[Lampa PC UI] Manifest error',
-                e
-            );
-        }
-    }
 
     function startPlugin() {
 
-        if (window[STARTED_FLAG]) {
+        if (pc_ui_ready) {
             return;
         }
 
-        if (
-            typeof window.Lampa ===
-            'undefined'
-        ) {
-            return;
+        pc_ui_ready = true;
+
+        enable();
+
+        if (typeof Lampa !== 'undefined') {
+            console.log('[Lampa PC UI] Lampa detected');
         }
 
-        window[STARTED_FLAG] = true;
+        console.log('[Lampa PC UI] Plugin started');
+    }
 
-        registerManifest();
 
-        addStyle();
+    /*
+     * Это практически тот же bootstrap,
+     * который используется официальными
+     * плагинами Lampa.
+     */
 
-        var enabled = true;
+    if (window.appready) {
 
-        try {
+        startPlugin();
 
-            if (
-                Lampa.Storage &&
-                Lampa.Storage.get
-            ) {
+    } else if (
+        typeof Lampa !== 'undefined' &&
+        Lampa.Listener &&
+        Lampa.Listener.follow
+    ) {
 
-                var saved =
-                    Lampa.Storage.get(
-                        PLUGIN_NAME + '_enabled',
-                        true
-                    );
+        Lampa.Listener.follow(
+            'app',
+            function (event) {
 
-                enabled = saved !== false;
+                if (event.type === 'ready') {
+                    startPlugin();
+                }
+
+            }
+        );
+
+        /* страховка */
+        setTimeout(function () {
+
+            if (window.appready) {
+                startPlugin();
             }
 
-        } catch (e) {}
+        }, 1000);
 
-        if (enabled) {
-            enable();
-        }
+    } else {
 
-        window.LampaPCUI = {
-            enable: enable,
-            disable: disable,
-            version: '1.0.1'
-        };
+        /*
+         * Если Listener ещё недоступен —
+         * ждём несколько попыток.
+         */
 
-        console.log(
-            '[Lampa PC UI] plugin started'
-        );
+        var attempts = 0;
+
+        var wait = setInterval(function () {
+
+            attempts++;
+
+            if (
+                typeof Lampa !== 'undefined' &&
+                Lampa.Listener &&
+                Lampa.Listener.follow
+            ) {
+
+                clearInterval(wait);
+
+                if (window.appready) {
+                    startPlugin();
+                } else {
+
+                    Lampa.Listener.follow(
+                        'app',
+                        function (event) {
+
+                            if (event.type === 'ready') {
+                                startPlugin();
+                            }
+
+                        }
+                    );
+
+                }
+
+            }
+
+            if (attempts > 50) {
+                clearInterval(wait);
+
+                /*
+                 * Даже если Lampa API не найден,
+                 * пробуем применить чистый CSS.
+                 */
+
+                startPlugin();
+            }
+
+        }, 200);
+
     }
-
-    function bootstrap() {
-
-        if (
-            typeof window.Lampa !==
-            'undefined'
-        ) {
-            startPlugin();
-            return;
-        }
-
-        setTimeout(
-            bootstrap,
-            100
-        );
-    }
-
-    bootstrap();
 
 })();
